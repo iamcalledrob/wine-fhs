@@ -20,7 +20,7 @@
             tar -xf $src -C extracted
             tops=( extracted/*/ )
             if [[ ''${#tops[@]} -eq 1 ]]; then
-              sourceRoot="''${tops[0]}"whitespace
+              sourceRoot="''${tops[0]}"
             else
               sourceRoot=extracted
             fi
