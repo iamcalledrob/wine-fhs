@@ -90,26 +90,26 @@
           multiPkgs = pkgs: wineLibs pkgs;
         };
 
-      in pkgs.buildFHSEnv (fhsBase // {
+        # Separate entry point per tool.
+        mkWineTool = prog: pkgs.buildFHSEnv (fhsBase // {
+          name = prog;
+          runScript = pkgs.writeShellScript "${prog}-run" ''
+            export PATH="${wineBuild}/bin:$PATH"
+            export WINELOADER="${wineBuild}/bin/wine"
+            export WINESERVER="${wineBuild}/bin/wineserver"
+            exec "${wineBuild}/bin/${prog}" "$@"
+          '';
+        });
+
+        tools = [
+          "wine" "wineboot" "winecfg" "wineconsole" "winedbg"
+          "winefile" "winemine" "winepath" "wineserver"
+          "msiexec" "notepad" "regedit" "regsvr32"
+        ];
+
+      in pkgs.symlinkJoin {
         name = "wine-${version}";
-
-        runScript = pkgs.writeShellScript "wine-run" ''
-          export PATH="${wineBuild}/bin:$PATH"
-          export WINELOADER="${wineBuild}/bin/wine"
-          export WINESERVER="${wineBuild}/bin/wineserver"
-          exec "${wineBuild}/bin/''${WINE_CMD:-wine}" "$@"
-        '';
-
-        extraInstallCommands = ''
-          # expose all wine tools in PATH
-          for prog in wine wineboot winecfg wineconsole winedbg \
-                      winefile winemine winepath wineserver \
-                      msiexec notepad regedit regsvr32; do
-            if [ -e "${wineBuild}/bin/$prog" ]; then
-              ln -sf $out/bin/wine-${version} $out/bin/$prog 2>/dev/null || true
-            fi
-          done
-        '';
+        paths = map mkWineTool tools;
 
         passthru = { inherit wineBuild; };
 
@@ -118,6 +118,6 @@
           platforms = [ "x86_64-linux" ];
           mainProgram = "wine";
         };
-      });
+      };
   };
 }
